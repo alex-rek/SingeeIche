@@ -1,6 +1,15 @@
 {
   "package": {
-    "downloadUrl": "https://github.com/alex-rek/SingeeIche/releases/download/v0.1.10/SingeeIche_0.1.10_universal.apk"
+    "downloadUrl": "https://github.com/alex-rek/SingeeIche/releases/download/v0.1.11/SingeeIche_0.1.11_universal.apk"
+  },
+  "0.1.11": {
+    "versionCode": 12,
+    "changelog": [
+      "Comments can now be translated on demand into the selected language."
+    ],
+    "changelog_ru": [
+      "Добавлен перевод комментариев и ответов по нажатию кнопки."
+    ]
   },
   "0.1.10": {
     "versionCode": 11,

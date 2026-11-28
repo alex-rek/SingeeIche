@@ -67,6 +67,10 @@
     <string name="mobile_comments_show_less">Свернуть</string>
     <string name="mobile_comments_open_replies">Открыть ответы</string>
     <string name="mobile_comments_copy">Копировать комментарий</string>
+    <string name="mobile_comments_translate">Перевести</string>
+    <string name="mobile_comments_show_original">Оригинал</string>
+    <string name="mobile_comments_translating">Перевод…</string>
+    <string name="mobile_comments_translation_unavailable">Не удалось перевести комментарий</string>
     <string name="mobile_comments_copied">Комментарий скопирован</string>
     <string name="mobile_comments_like">Нравится комментарий</string>
     <string name="mobile_comments_unlike">Убрать лайк</string>

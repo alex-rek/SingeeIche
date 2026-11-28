@@ -70,6 +70,14 @@ public final class VideoTranslationData extends DataSaverBase {
         setBoolean(4, enabled);
     }
 
+    public boolean isCommentTranslationEnabled() {
+        return getBoolean(5, true);
+    }
+
+    public void setCommentTranslationEnabled(boolean enabled) {
+        setBoolean(5, enabled);
+    }
+
     public static boolean isTranslationEnabled() {
         return sEnabled;
     }

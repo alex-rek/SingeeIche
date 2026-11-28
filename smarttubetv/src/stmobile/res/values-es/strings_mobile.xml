@@ -177,6 +177,10 @@
     <string name="mobile_comments_show_less">Mostrar menos</string>
     <string name="mobile_comments_open_replies">Abrir respuestas</string>
     <string name="mobile_comments_copy">Copiar comentario</string>
+    <string name="mobile_comments_translate">Traducir</string>
+    <string name="mobile_comments_show_original">Original</string>
+    <string name="mobile_comments_translating">Traduciendo…</string>
+    <string name="mobile_comments_translation_unavailable">No se pudo traducir este comentario</string>
     <string name="mobile_comments_copied">Comentario copiado</string>
     <string name="mobile_comments_like">Me gusta el comentario</string>
     <string name="mobile_comments_unlike">Quitar me gusta</string>

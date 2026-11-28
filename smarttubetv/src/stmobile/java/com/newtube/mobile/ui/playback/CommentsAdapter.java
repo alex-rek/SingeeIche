@@ -37,6 +37,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
 import com.liskovsoft.mediaserviceinterfaces.data.CommentItem;
+import com.liskovsoft.smartyoutubetv2.common.prefs.VideoTranslationData;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.newtube.mobile.ui.common.MetaSeparator;
 
@@ -67,6 +68,7 @@ final class CommentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         void onRepliesClicked(Entry entry);
         void onLinkClicked(CommentItem.Span span);
         void onCopy(Entry entry);
+        void onTranslateClicked(Entry entry);
         void onRetry();
 
         // NEWTUBE(write-comments)
@@ -90,6 +92,10 @@ final class CommentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         @Nullable
         String likeCount;
         boolean expanded;
+        @Nullable String translatedText;
+        @Nullable String translatedLanguage;
+        boolean showTranslated;
+        boolean translating;
         /**
          * NEWTUBE(write-comments): replies the person posted to it here, newest first. The panel
          * shares one list among every entry of the same comment (Top and Newest each have theirs).
@@ -272,6 +278,17 @@ final class CommentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         }
         for (int i = 0; i < mItems.size(); i++) {
             if (commentId.equals(mItems.get(i).item.getId())) {
+                notifyItemChanged(headerCount() + mSkeletons + i);
+            }
+        }
+    }
+
+    void notifyEntry(Entry entry) {
+        if (mParent == entry) {
+            notifyItemChanged(0);
+        }
+        for (int i = 0; i < mItems.size(); i++) {
+            if (mItems.get(i) == entry) {
                 notifyItemChanged(headerCount() + mSkeletons + i);
             }
         }
@@ -519,6 +536,7 @@ final class CommentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         private final TextView mLikeCountNext;
         private final View mReplies;
         private final TextView mRepliesLabel;
+        private final TextView mTranslate;
         private final View mReply;
         private final View mMore;
         private final int mAvatarPx;
@@ -547,6 +565,7 @@ final class CommentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             mLikeCountNext = itemView.findViewById(R.id.comment_like_count_next);
             mReplies = itemView.findViewById(R.id.comment_replies);
             mRepliesLabel = itemView.findViewById(R.id.comment_replies_label);
+            mTranslate = itemView.findViewById(R.id.comment_translate);
             mReply = itemView.findViewById(R.id.comment_reply);
             mMore = itemView.findViewById(R.id.comment_more);
             mAvatarPx = context.getResources().getDimensionPixelSize(R.dimen.mobile_comment_avatar);
@@ -571,6 +590,11 @@ final class CommentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             mReplies.setOnClickListener(v -> {
                 if (mEntry != null) {
                     mListener.onRepliesClicked(mEntry);
+                }
+            });
+            mTranslate.setOnClickListener(v -> {
+                if (mEntry != null) {
+                    mListener.onTranslateClicked(mEntry);
                 }
             });
             // The replies page's own comment is answered from its "Add a reply…" row.
@@ -615,9 +639,17 @@ final class CommentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             if (entry.mText == null) {
                 entry.mText = buildText(item, mListener, mLinkColor);
             }
-            mMessage.setText(entry.mText);
-            mMessage.setVisibility(TextUtils.isEmpty(entry.mText) ? View.GONE : View.VISIBLE);
+            CharSequence shownText = entry.showTranslated && entry.translatedText != null
+                    ? entry.translatedText : entry.mText;
+            mMessage.setText(shownText);
+            mMessage.setVisibility(TextUtils.isEmpty(shownText) ? View.GONE : View.VISIBLE);
             mMessage.setExpanded(mIsParent || entry.expanded, false);
+
+            boolean translationEnabled = VideoTranslationData.instance(context).isCommentTranslationEnabled();
+            mTranslate.setVisibility(translationEnabled ? View.VISIBLE : View.GONE);
+            mTranslate.setEnabled(!entry.translating);
+            mTranslate.setText(entry.translating ? R.string.mobile_comments_translating
+                    : entry.showTranslated ? R.string.mobile_comments_show_original : R.string.mobile_comments_translate);
 
             bindLike(false);
 
@@ -813,6 +845,11 @@ final class CommentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                     info.addAction(new AccessibilityNodeInfoCompat.AccessibilityActionCompat(R.id.comment_more,
                             context.getString(R.string.mobile_comments_delete)));
                 }
+                if (VideoTranslationData.instance(context).isCommentTranslationEnabled()) {
+                    info.addAction(new AccessibilityNodeInfoCompat.AccessibilityActionCompat(R.id.comment_translate,
+                            context.getString(entry.showTranslated ? R.string.mobile_comments_show_original
+                                    : R.string.mobile_comments_translate)));
+                }
                 if (mMessage.canFold()) {
                     info.addAction(new AccessibilityNodeInfoCompat.AccessibilityActionCompat(R.id.comment_message,
                             context.getString(mMessage.isExpanded()
@@ -837,6 +874,9 @@ final class CommentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                         return true;
                     } else if (action == R.id.comment_more) {
                         mListener.onDeleteClicked(entry);
+                        return true;
+                    } else if (action == R.id.comment_translate) {
+                        mListener.onTranslateClicked(entry);
                         return true;
                     } else if (action == R.id.comment_message) {
                         boolean expanded = !mMessage.isExpanded();

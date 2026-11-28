@@ -84,10 +84,14 @@ final class AppPages {
         rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_translation_wifi_only),
                 context.getString(R.string.mobile_settings_translation_wifi_only_summary),
                 translation::isWifiOnly, translation::setWifiOnly)
-                .enabledWhen(() -> translation.isEnabled() || translation.isSubtitleTranslationEnabled()));
+                .enabledWhen(() -> translation.isEnabled() || translation.isSubtitleTranslationEnabled()
+                        || translation.isCommentTranslationEnabled()));
         rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_translation_subtitles),
                 context.getString(R.string.mobile_settings_translation_subtitles_summary),
                 translation::isSubtitleTranslationEnabled, translation::setSubtitleTranslationEnabled));
+        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_translation_comments),
+                context.getString(R.string.mobile_settings_translation_comments_summary),
+                translation::isCommentTranslationEnabled, translation::setCommentTranslationEnabled));
         SettingsRow.Choice<String> translationLanguage = SettingsRow.choice(
                 context.getString(R.string.mobile_settings_translation_language));
         Locale displayLocale = context.getResources().getConfiguration().getLocales().get(0);
@@ -100,7 +104,8 @@ final class AppPages {
         rows.add(translationLanguage.bind(translation::getLanguage, code -> {
             translation.setLanguage(code);
             BrowsePresenter.instance(context).refresh();
-        }).enabledWhen(translation::isEnabled));
+        }).enabledWhen(() -> translation.isEnabled() || translation.isSubtitleTranslationEnabled()
+                || translation.isCommentTranslationEnabled()));
         rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_translation_original),
                 context.getString(R.string.mobile_settings_translation_original_summary),
                 translation::isShowOriginal, showOriginal -> {

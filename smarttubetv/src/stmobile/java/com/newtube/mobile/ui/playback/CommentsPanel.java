@@ -38,6 +38,8 @@ import com.liskovsoft.mediaserviceinterfaces.oauth.Account;
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.rx.RxHelper;
 import com.liskovsoft.smartyoutubetv2.common.utils.LoadFailure;
+import com.liskovsoft.smartyoutubetv2.common.misc.VideoMetadataTranslation;
+import com.liskovsoft.smartyoutubetv2.common.prefs.VideoTranslationData;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.youtubeapi.service.YouTubeServiceManager;
 import com.liskovsoft.youtubeapi.service.YouTubeSignInService;
@@ -1433,6 +1435,50 @@ final class CommentsPanel implements CommentsAdapter.Listener, CommentsPanelLayo
         if (key != null && mService != null) {
             RxHelper.execute(mService.toggleLikeObserve(key));
         }
+    }
+
+    @Override
+    public void onTranslateClicked(CommentsAdapter.Entry entry) {
+        if (entry.translating || mReleased) {
+            return;
+        }
+        String source = entry.item.getMessage();
+        if (TextUtils.isEmpty(source)) {
+            return;
+        }
+        String target = VideoTranslationData.getTargetLanguage(mActivity);
+        if (entry.translatedText != null && target.equals(entry.translatedLanguage)) {
+            entry.showTranslated = !entry.showTranslated;
+            notifyTranslation(entry);
+            return;
+        }
+
+        int generation = mGeneration;
+        String videoId = mVideoId;
+        entry.translating = true;
+        notifyTranslation(entry);
+        VideoMetadataTranslation.translate(mActivity, source, translated -> mActivity.runOnUiThread(() -> {
+            if (mReleased || generation != mGeneration || !Helpers.equals(videoId, mVideoId)) {
+                return;
+            }
+            entry.translating = false;
+            if (!target.equals(VideoTranslationData.getTargetLanguage(mActivity))) {
+                notifyTranslation(entry);
+                return;
+            }
+            entry.translatedText = translated;
+            entry.translatedLanguage = target;
+            entry.showTranslated = !TextUtils.equals(source, translated);
+            notifyTranslation(entry);
+            if (!entry.showTranslated) {
+                MobileSnackbar.show(mActivity, R.string.mobile_comments_translation_unavailable);
+            }
+        }));
+    }
+
+    private void notifyTranslation(CommentsAdapter.Entry entry) {
+        mListAdapter.notifyEntry(entry);
+        mRepliesAdapter.notifyEntry(entry);
     }
 
     private void notifyEntry(CommentsAdapter.Entry entry, Object payload) {

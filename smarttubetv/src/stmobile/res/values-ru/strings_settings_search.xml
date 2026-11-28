@@ -39,4 +39,5 @@
     <string name="mobile_settings_search_kw_translate_metadata">перевод переводить название описание видео оригинал язык</string>
     <string name="mobile_settings_search_kw_translation_wifi">wi-fi wifi вайфай мобильная сеть трафик загрузка модели</string>
     <string name="mobile_settings_search_kw_translation_subtitles">переводить перевод субтитры титры</string>
+    <string name="mobile_settings_search_kw_translation_comments">переводить перевод комментарии комментариев</string>
 </resources>

@@ -170,6 +170,24 @@
 
             </FrameLayout>
 
+            <TextView
+                android:id="@+id/comment_translate"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:layout_marginStart="4dp"
+                android:background="@drawable/bg_comment_action"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:minWidth="48dp"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:textColor="@color/mobile_color_on_surface_secondary"
+                android:textSize="12sp"
+                android:visibility="gone"
+                tools:text="Translate"
+                tools:visibility="visible" />
+
             <LinearLayout
                 android:id="@+id/comment_replies"
                 android:layout_width="wrap_content"
