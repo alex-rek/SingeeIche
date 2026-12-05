@@ -1,4 +1,4 @@
-# Posts each published release to #announcements on the NewTube Discord server
+# Posts each published SingeeIche release to the configured Discord channel
 # (tools/discord_release.py: the release's "What's new" and where to get it). The webhook URL is
 # the DISCORD_RELEASES_WEBHOOK secret; without it the job posts nothing and says so.
 name: Discord

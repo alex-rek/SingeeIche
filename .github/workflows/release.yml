@@ -1,154 +1,64 @@
-name: Build release
-
-# Build signed SingeeIche APKs and attach them to a draft release.
-# Configure RELEASE_CERT_SHA256 from the existing published APK before running.
+name: Verify local release APKs
 
 on:
-  push:
-    tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Draft release tag to verify, for example v0.1.12
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: verify-release-${{ inputs.release_tag }}
   cancel-in-progress: false
 
 jobs:
-  build:
+  verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-    environment: release
-    permissions:
-      contents: write      # create the draft release
-      id-token: write      # sign the attestations
-      attestations: write
+    timeout-minutes: 15
     env:
-      TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
-      # Pin the certificate of the existing SingeeIche release.
+      TAG: ${{ inputs.release_tag }}
       EXPECTED_CERT: ${{ vars.RELEASE_CERT_SHA256 }}
-      NDK_VERSION: 21.0.6113669   # smarttubetv/build.gradle ndkVersion (strips the .so files)
-      CMDLINE_TOOLS_VERSION: "23.0"   # profgen; F-Droid's recipe installs the same version
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
     steps:
-      - name: Check out
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          submodules: true
-          persist-credentials: false
-
-      # No Gradle cache on purpose: a release build starts from nothing another run could have left.
-      - name: Set up JDK 21
-        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
-        with:
-          distribution: temurin
-          java-version: "21"
-
-      # The runner's cmdline-tools/latest drifts with the image; the embedded ART profile has to
-      # come from the same profgen F-Droid uses, or the F-Droid APK can't match.
-      - name: Install the NDK and a fixed profgen
+      - name: Validate draft release assets
+        shell: bash
         run: |
           set -euo pipefail
-          (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" "cmdline-tools;$CMDLINE_TOOLS_VERSION" > /dev/null
-          profgen="$ANDROID_HOME/cmdline-tools/$CMDLINE_TOOLS_VERSION/bin/profgen"
-          test -x "$profgen"
-          echo "PROFGEN=$profgen" >> "$GITHUB_ENV"
-          echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
-
-      - name: Configure signing
-        env:
-          KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-        run: |
-          set -euo pipefail
-          if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "::error::The release environment has no RELEASE_KEYSTORE_BASE64 secret."
-            exit 1
-          fi
-          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
-          {
-            echo "storeFile=$RUNNER_TEMP/release.jks"
-            echo "storePassword=$KEYSTORE_PASSWORD"
-            echo "keyAlias=$KEY_ALIAS"
-            echo "keyPassword=$KEY_PASSWORD"
-          } > keystore.properties
-
-      - name: Build the release APKs
-        run: |
-          set -euo pipefail
-          ./gradlew --no-daemon --stacktrace :smarttubetv:assembleStmobileRelease -PprofgenPath="$PROFGEN"
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$EXPECTED_CERT" =~ ^[0-9a-fA-F]{64}$ ]]
+          test "$(gh release view "$TAG" --json isDraft,isPrerelease --jq '.isDraft and (.isPrerelease|not)')" = true
+          version="${TAG#v}"
           mkdir dist
-          cp smarttubetv/build/outputs/renamed_apks/stmobileRelease/SingeeIche_*.apk dist/
-
-      - name: Remove the signing key
-        if: always()
-        run: rm -f keystore.properties "$RUNNER_TEMP/release.jks"
-
-      - name: Check names, version and signature
-        run: |
-          set -euo pipefail
-          ls -l dist
-          if ! [[ "$EXPECTED_CERT" =~ ^[0-9a-fA-F]{64}$ ]]; then
-            echo "::error::Set RELEASE_CERT_SHA256 to the existing published APK certificate SHA-256."
-            exit 1
-          fi
-          EXPECTED_CERT="${EXPECTED_CERT,,}"
-          if [ -n "$TAG" ]; then
-            version="${TAG#v}"
-            for apk in dist/*.apk; do
-              case "$(basename "$apk")" in
-                "SingeeIche_${version}_"*) ;;
-                *) echo "::error::$(basename "$apk") doesn't match tag $TAG. Bump versionName first."; exit 1 ;;
-              esac
-            done
-          fi
-          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/[0-9]* | sort -V | tail -1)/apksigner"
-          echo "Using $apksigner"
+          gh release download "$TAG" --dir dist
+          expected=("SingeeIche_${version}_arm64-v8a.apk" "SingeeIche_${version}_armeabi-v7a.apk" "SingeeIche_${version}_x86.apk" "SingeeIche_${version}_universal.apk" SHA256SUMS)
+          for file in "${expected[@]}"; do test -s "dist/$file" || { echo "::error::Missing release asset: $file"; exit 1; }; done
+          (cd dist && sha256sum --check SHA256SUMS)
+          bt="$(ls -d "$ANDROID_HOME"/build-tools/[0-9]* | sort -V | tail -1)"
+          expected_code=""
           for apk in dist/*.apk; do
-            out="$("$apksigner" verify --print-certs "$apk" 2>&1)" || { echo "$out"; echo "::error::apksigner rejected $(basename "$apk")."; exit 1; }
-            certs="$(printf '%s\n' "$out" | grep -oE 'certificate SHA-256 digest: [0-9a-f]{64}' | awk '{print $4}' | sort -u)"
-            if [ "$certs" != "$EXPECTED_CERT" ]; then
-              echo "$out"
-              echo "::error::$(basename "$apk") is signed with '${certs}', not SingeeIche's certificate."
-              exit 1
-            fi
-            echo "$(basename "$apk"): signed with SingeeIche's certificate"
+            "$bt/apksigner" verify --verbose --print-certs "$apk" >/dev/null
+            cert="$("$bt/apksigner" verify --print-certs "$apk" | sed -n 's/.*certificate SHA-256 digest: //p' | tr 'A-F' 'a-f' | sort -u)"
+            test "$cert" = "${EXPECTED_CERT,,}" || { echo "::error::Wrong signing certificate: $(basename "$apk")"; exit 1; }
+            badging="$("$bt/aapt" dump badging "$apk")"
+            grep -Fq "package: name='app.singeiche.mobile'" <<<"$badging"
+            grep -Fq "versionName='$version'" <<<"$badging"
+            code="$(sed -n "1s/.*versionCode='\([0-9]*\)'.*/\1/p" <<<"$badging")"
+            [[ "$code" =~ ^[0-9]+$ ]]
+            if [[ -z "$expected_code" ]]; then expected_code="$code"; else test "$code" = "$expected_code"; fi
+            name="$(basename "$apk")"
+            case "$name" in
+              *_arm64-v8a.apk) required=(arm64-v8a) ;;
+              *_armeabi-v7a.apk) required=(armeabi-v7a) ;;
+              *_x86.apk) required=(x86) ;;
+              *_universal.apk) required=(arm64-v8a armeabi-v7a) ;;
+              *) echo "::error::Unexpected APK: $name"; exit 1 ;;
+            esac
+            entries="$(unzip -Z1 "$apk")"
+            for abi in "${required[@]}"; do grep -Eq "^lib/$abi/[^/]+\.so$" <<<"$entries" || { echo "::error::$name is missing ABI $abi"; exit 1; }; done
           done
-          (cd dist && sha256sum -- *.apk > SHA256SUMS && cat SHA256SUMS)
-
-      # SingeeIche uses the repository-root update.json; publish it separately after the release is live.
-
-      - name: Attest the build
-        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
-        with:
-          subject-path: dist/*
-
-      # Also kept when a check fails, to see what was built; only checked files get attested.
-      - name: Keep the APKs as a workflow artifact
-        if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: SingeeIche-${{ env.TAG || github.sha }}
-          if-no-files-found: ignore
-          path: dist/
-          retention-days: 14
-
-      - name: Attach to a draft release
-        if: env.TAG != ''
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          if gh release view "$TAG" --json isDraft --jq .isDraft > draft.txt 2>/dev/null; then
-            if [ "$(cat draft.txt)" != "true" ]; then
-              echo "::error::Release $TAG is already published; not replacing its files."
-              exit 1
-            fi
-            gh release upload "$TAG" dist/* --clobber
-          else
-            gh release create "$TAG" dist/* --draft --verify-tag --title "SingeeIche ${TAG#v}" \
-              --notes "Built by GitHub Actions run ${{ github.run_id }} from $TAG. Write the notes, then publish."
-          fi
+          "$bt/aapt" dump badging "dist/SingeeIche_${version}_universal.apk" | head -n 1

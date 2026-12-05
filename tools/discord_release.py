@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Post a published NewTube release to #announcements on the NewTube Discord server.
+"""Post a published SingeeIche release to #announcements on the Discord server.
 
 The post is one embed: the release name linked to its page, the "What's new" section of the
 GitHub release notes as written, and where to get it. The webhook URL is a secret
@@ -16,8 +16,8 @@ import subprocess
 import sys
 import urllib.request
 
-REPO = "aleixrodriala/newtube"
-COLOR = 0x1F2A78  # the launcher icon's navy
+REPO = "alex-rek/SingeeIche"
+COLOR = 0xD71920  # SingeeIche red
 MAX_DESCRIPTION = 4096  # Discord's limit for an embed description
 FOOTER = "Unofficial client, not affiliated with Google, YouTube or SmartTube's developer"
 
@@ -32,7 +32,7 @@ def description(release):
     tag = release["tagName"]
     news = whats_new(release["body"])
     tail = (f"**Download:** [{tag} on GitHub]({release['url']}). Most phones want "
-            f"`NewTube_{tag.lstrip('v')}_arm64-v8a.apk`. Already have NewTube? "
+            f"`SingeeIche_{tag.lstrip('v')}_arm64-v8a.apk`. Already have SingeeIche? "
             "It updates from inside the app, in the You tab.")
     room = MAX_DESCRIPTION - len(tail) - 2
     if len(news) > room:
@@ -45,7 +45,7 @@ def description(release):
 def payload(release):
     return {
         "embeds": [{
-            "title": release["name"] or f"NewTube {release['tagName'].lstrip('v')}",
+            "title": release["name"] or f"SingeeIche {release['tagName'].lstrip('v')}",
             "url": release["url"],
             "description": description(release),
             "color": COLOR,
@@ -72,7 +72,7 @@ def post(webhook, data):
         webhook + "?wait=true", data=json.dumps(data).encode(), method="POST",
         headers={"Content-Type": "application/json",
                  # Discord refuses urllib's default user agent.
-                 "User-Agent": f"NewTubeReleaseBot (https://github.com/{REPO}, 1)"})
+            "User-Agent": f"SingeeIcheReleaseBot (https://github.com/{REPO}, 1)"})
     with urllib.request.urlopen(req, timeout=30) as r:
         return json.load(r)["id"]
 

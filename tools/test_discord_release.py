@@ -17,7 +17,7 @@ BODY = """Unofficial YouTube client.
 ### VirusTotal scan
 """
 
-RELEASE = {"tagName": "v1.12.0", "name": "NewTube 1.12.0", "url": "https://example.com/r",
+RELEASE = {"tagName": "v0.1.12", "name": "SingeeIche 0.1.12", "url": "https://example.com/r",
            "body": BODY, "publishedAt": "2026-09-30T14:34:16Z"}
 
 
@@ -35,7 +35,7 @@ class DiscordReleaseTest(unittest.TestCase):
     def test_missing_section_still_links_the_release(self):
         text = dr.description(dict(RELEASE, body="no sections"))
         self.assertIn("https://example.com/r", text)
-        self.assertIn("NewTube_1.12.0_arm64-v8a.apk", text)
+        self.assertIn("SingeeIche_0.1.12_arm64-v8a.apk", text)
 
     def test_long_notes_are_cut_at_a_bullet(self):
         body = "### What's new\n" + "\n".join(f"- **Item {i}** " + "x" * 300 for i in range(40))
@@ -47,7 +47,7 @@ class DiscordReleaseTest(unittest.TestCase):
     def test_payload_never_pings(self):
         data = dr.payload(RELEASE)
         self.assertEqual(data["allowed_mentions"], {"parse": []})
-        self.assertEqual(data["embeds"][0]["title"], "NewTube 1.12.0")
+        self.assertEqual(data["embeds"][0]["title"], "SingeeIche 0.1.12")
 
 
 if __name__ == "__main__":
