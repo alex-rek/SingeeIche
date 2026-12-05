@@ -145,7 +145,9 @@ if ($Mode -eq 'Draft') {
     $notesFile = Join-Path $env:TEMP "SingeeIche-$version-release-notes.md"
     [IO.File]::WriteAllText($notesFile, $ReleaseNotes, [Text.UTF8Encoding]::new($false))
     try {
-        & gh release create $tag @expectedFiles (Join-Path $dist 'SHA256SUMS') --draft --verify-tag --title "SingeeIche $version" --notes-file $notesFile
+        $assetPaths = @($expectedFiles | ForEach-Object { Join-Path $dist $_ })
+        $assetPaths += Join-Path $dist 'SHA256SUMS'
+        & gh release create $tag @assetPaths --draft --verify-tag --title "SingeeIche $version" --notes-file $notesFile
         if ($LASTEXITCODE -ne 0) { throw 'Draft release creation/upload failed; tag remains pushed for safe retry.' }
     } finally { Remove-Item -LiteralPath $notesFile -Force -ErrorAction SilentlyContinue }
     Write-Host "Draft release created: https://github.com/alex-rek/SingeeIche/releases/tag/$tag"
