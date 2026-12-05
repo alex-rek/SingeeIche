@@ -1,0 +1,69 @@
+name: Publish SingeeIche update
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Published version tag
+        required: true
+permissions:
+  contents: write
+concurrency:
+  group: singeeiche-update-json
+  cancel-in-progress: false
+jobs:
+  update:
+    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
+      EXPECTED_CERT: ${{ vars.RELEASE_CERT_SHA256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+      - name: Verify published APK and update manifest
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$EXPECTED_CERT" =~ ^[0-9a-fA-F]{64}$ ]]
+          test "$(gh release view "$TAG" --json isDraft,isPrerelease --jq '.isDraft or .isPrerelease')" = false
+          version="${TAG#v}"
+          apk="SingeeIche_${version}_universal.apk"
+          gh release download "$TAG" --pattern "$apk" --dir "$RUNNER_TEMP"
+          bt="$(ls -d "$ANDROID_HOME"/build-tools/[0-9]* | sort -V | tail -1)"
+          certs="$("$bt/apksigner" verify --print-certs "$RUNNER_TEMP/$apk" | grep -oE 'certificate SHA-256 digest: [0-9a-f]{64}' | awk '{print $4}' | sort -u)"
+          test "$certs" = "${EXPECTED_CERT,,}"
+          "$bt/aapt" dump badging "$RUNNER_TEMP/$apk" > "$RUNNER_TEMP/badging.txt"
+          gh release view "$TAG" --json body --jq .body > "$RUNNER_TEMP/release-notes.txt"
+          export VERSION="$version" APK="$apk"
+          python3 - <<'PY'
+          import json, os, pathlib, re
+          tmp = pathlib.Path(os.environ['RUNNER_TEMP'])
+          line = (tmp / 'badging.txt').read_text().splitlines()[0]
+          m = re.search(r"name='([^']+)' versionCode='(\d+)' versionName='([^']+)'", line)
+          assert m and m[1] == 'app.singeiche.mobile' and m[3] == os.environ['VERSION'], line
+          code = int(m[2])
+          p = pathlib.Path('update.json')
+          data = json.loads(p.read_text())
+          latest = max(int(v['versionCode']) for k,v in data.items() if k != 'package')
+          if code <= latest:
+              print('Existing update is same or newer; no change.')
+              raise SystemExit(0)
+          url = f"https://github.com/{os.environ['GH_REPO']}/releases/download/{os.environ['TAG']}/{os.environ['APK']}"
+          notes = (tmp / 'release-notes.txt').read_text().split('<!-- virustotal-report -->')[0]
+          lines = [s.strip() for s in notes.splitlines() if s.strip()][:12]
+          out = {'package': {'downloadUrl': url}, os.environ['VERSION']: {'versionCode': code, 'changelog': lines or ['New release']}}
+          out.update({k:v for k,v in data.items() if k != 'package'})
+          p.write_text(json.dumps(out, ensure_ascii=False, indent=2) + '\n')
+          PY
+          git config user.name github-actions[bot]
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add update.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish update manifest for $TAG"
+            git push origin HEAD:main
+          fi
