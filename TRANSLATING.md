@@ -32,8 +32,7 @@ marked read-only on Weblate, so you can skip them.
 ## Trying your translation
 
 Merged translations ship in the next release, and every release is on the
-[releases page](https://github.com/aleixrodriala/newtube/releases). Questions are welcome on the
-[Discord](https://discord.gg/xu3v6euSHq).
+[releases page](https://github.com/aleixrodriala/newtube/releases).
 
 To have your language added, start it on Weblate ("Start new translation"). If you think a string
 is unclear or wrong in English, comment on it on Weblate, or

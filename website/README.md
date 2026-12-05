@@ -14,7 +14,7 @@ Four pages, each in English at `/` and in Spanish (Spain) at `/es/`:
 |:--|:--|:--|
 | Home: what NewTube is, the chapter demo, sign-in, the SmartTube credit, a trust summary | `/` | `/es/` |
 | Download: which APK, install, updates, checking the file | `/download/` | `/es/download/` |
-| Trust: who makes it, build and signing, VirusTotal, data flows, updater, source, speed | `/trust/` | `/es/trust/` |
+| Trust: who makes it, build and signing, data flows, updater, source, speed | `/trust/` | `/es/trust/` |
 | FAQ | `/faq/` | `/es/faq/` |
 
 Plus a bilingual `404.html`. Links to the old one-page site's anchors (`/#download`,

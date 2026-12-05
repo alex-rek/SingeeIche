@@ -83,7 +83,6 @@ choice is one row showing its value that opens a radio dialog.
   sign-in; proved on a test account through the UI. HANDOFF §37.
 - **Chapters (#13):** marks on the seek bar, the chapter's name after the time, a Chapters list.
 - **Seek bar like YouTube's**, haptics, play/pause morph, **press and hold for 2x**.
-- **Discord:** published releases post themselves to #announcements (`discord.yml`).
 
 ## 1.12.0: the post-launch round (2026-09-30)
 
