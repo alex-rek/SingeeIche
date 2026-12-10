@@ -1,6 +1,6 @@
 {
   "package": {
-    "downloadUrl": "https://github.com/alex-rek/SingeeIche/releases/download/v0.1.11/SingeeIche_0.1.11_universal.apk"
+    "downloadUrl": "https://github.com/alex-rek/SingeeIche/releases/download/v0.1.12/SingeeIche_0.1.12_universal.apk"
   },
   "0.1.11": {
     "versionCode": 12,
@@ -123,6 +123,15 @@
       "Панели плавно скрываются при прокрутке.",
       "Поддержка PeerTube удалена.",
       "Добавлено обновление через релизы GitHub."
+    ]
+  },
+  "0.1.12": {
+    "versionCode": 13,
+    "changelog": [
+      "Reduced feed jitter by making the navigation panels follow direct finger scrolling, with direction-aware movement and no toggles during inertial flings."
+    ],
+    "changelog_ru": [
+      "Уменьшено подёргивание ленты: панели реагируют на прокрутку пальцем с учётом направления и не переключаются во время инерционного пролистывания."
     ]
   }
 }
