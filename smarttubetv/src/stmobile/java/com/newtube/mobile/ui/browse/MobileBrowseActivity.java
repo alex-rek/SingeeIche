@@ -162,6 +162,7 @@ public class MobileBrowseActivity extends MobileActivity
     private View mTopTitle;
     private View mTopBack;
     private int mNavigationScrollDistance;
+    private int mNavigationScrollDirection;
     private boolean mShortsAutoPlayPending;
     // "You" tab panel (account header + grouped section rows + Settings row; replaces the drawer).
     private View mYouPanel;
@@ -823,10 +824,27 @@ public class MobileBrowseActivity extends MobileActivity
         com.newtube.mobile.ui.common.FeedThumbnailPreloader.attach(mContentGrid, mAdapter);
         mContentGrid.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
+            public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int newState) {
+                // Match PeerIche's feed chrome: panel visibility follows direct finger input,
+                // not a settling fling. Reset partial movement between gestures so a small
+                // reversal cannot combine with an earlier drag and toggle the bars repeatedly.
+                if (newState != RecyclerView.SCROLL_STATE_DRAGGING) {
+                    mNavigationScrollDistance = 0;
+                    mNavigationScrollDirection = 0;
+                }
+            }
+
+            @Override
             public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
-                if (dy != 0 && !mYouShowing) {
+                if (dy != 0 && !mYouShowing
+                        && recyclerView.getScrollState() == RecyclerView.SCROLL_STATE_DRAGGING) {
+                    int direction = Integer.signum(dy);
+                    if (mNavigationScrollDirection != direction) {
+                        mNavigationScrollDistance = 0;
+                        mNavigationScrollDirection = direction;
+                    }
                     mNavigationScrollDistance += dy;
-                    int threshold = dp(12);
+                    int threshold = dp(20);
                     if (mNavigationScrollDistance >= threshold) {
                         setNavigationBarsHidden(true);
                         mNavigationScrollDistance = 0;
@@ -1310,6 +1328,7 @@ public class MobileBrowseActivity extends MobileActivity
 
     private void applySectionPresentation(int sectionId) {
         mNavigationScrollDistance = 0;
+        mNavigationScrollDirection = 0;
         setNavigationBarsHidden(false);
         boolean shorts = sectionId == MediaGroup.TYPE_SHORTS;
         mAdapter.setShortsMode(shorts);
