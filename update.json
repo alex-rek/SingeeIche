@@ -1,6 +1,6 @@
 {
   "package": {
-    "downloadUrl": "https://github.com/alex-rek/SingeeIche/releases/download/v0.1.12/SingeeIche_0.1.12_universal.apk"
+    "downloadUrl": "https://github.com/alex-rek/SingeeIche/releases/download/v0.1.13/SingeeIche_0.1.13_universal.apk"
   },
   "0.1.11": {
     "versionCode": 12,
@@ -132,6 +132,15 @@
     ],
     "changelog_ru": [
       "Уменьшено подёргивание ленты: панели реагируют на прокрутку пальцем с учётом направления и не переключаются во время инерционного пролистывания."
+    ]
+  },
+  "0.1.13": {
+    "versionCode": 14,
+    "changelog": [
+      "Fixed the black flickering gaps at the top and bottom of the feed while dragging cards under the sliding navigation panels."
+    ],
+    "changelog_ru": [
+      "Устранено мерцание чёрных полос над и под лентой при протягивании карточек под скрывающимися панелями."
     ]
   }
 }
