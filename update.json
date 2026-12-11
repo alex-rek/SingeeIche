@@ -1,6 +1,6 @@
 {
   "package": {
-    "downloadUrl": "https://github.com/alex-rek/SingeeIche/releases/download/v0.1.13/SingeeIche_0.1.13_universal.apk"
+    "downloadUrl": "https://github.com/alex-rek/SingeeIche/releases/download/v0.1.14/SingeeIche_0.1.14_universal.apk"
   },
   "0.1.11": {
     "versionCode": 12,
@@ -141,6 +141,15 @@
     ],
     "changelog_ru": [
       "Устранено мерцание чёрных полос над и под лентой при протягивании карточек под скрывающимися панелями."
+    ]
+  },
+  "0.1.14": {
+    "versionCode": 15,
+    "changelog": [
+      "Fixed the top bar background so the feed no longer shows through behind the cast and search buttons. The background follows the selected light or dark theme."
+    ],
+    "changelog_ru": [
+      "Исправлен фон верхней панели: лента больше не просвечивает за кнопками трансляции и поиска. Цвет фона соответствует выбранной светлой или тёмной теме."
     ]
   }
 }
