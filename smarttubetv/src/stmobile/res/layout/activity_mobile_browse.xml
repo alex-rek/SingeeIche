@@ -38,7 +38,7 @@
         android:layout_height="@dimen/mobile_title_bar_height"
         android:background="?attr/newtubeColorBackground"
         android:elevation="4dp"
-        app:layout_constraintEnd_toStartOf="@id/mobile_cast_button"
+        app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@id/mobile_title_back"
         app:layout_constraintTop_toTopOf="parent">
 
