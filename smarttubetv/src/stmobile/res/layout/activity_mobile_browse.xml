@@ -28,6 +28,7 @@
         android:padding="12dp"
         android:src="@drawable/ic_mobile_back_arrow"
         android:visibility="gone"
+        android:elevation="4dp"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
@@ -36,6 +37,7 @@
         android:layout_width="0dp"
         android:layout_height="@dimen/mobile_title_bar_height"
         android:background="?attr/newtubeColorBackground"
+        android:elevation="4dp"
         app:layout_constraintEnd_toStartOf="@id/mobile_cast_button"
         app:layout_constraintStart_toEndOf="@id/mobile_title_back"
         app:layout_constraintTop_toTopOf="parent">
@@ -90,6 +92,7 @@
         android:contentDescription="@string/mobile_cast_button"
         android:padding="12dp"
         android:src="@drawable/ic_mobile_cast"
+        android:elevation="4dp"
         app:layout_constraintEnd_toStartOf="@id/mobile_search_button"
         app:layout_constraintTop_toTopOf="@id/mobile_title_bar" />
 
@@ -102,6 +105,7 @@
         android:contentDescription="@string/mobile_search_button"
         android:padding="12dp"
         android:src="@drawable/ic_mobile_search"
+        android:elevation="4dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="@id/mobile_title_bar" />
 
@@ -110,6 +114,7 @@
         android:layout_width="0dp"
         android:layout_height="48dp"
         android:background="?attr/newtubeColorBackground"
+        android:elevation="4dp"
         android:fillViewport="false"
         android:overScrollMode="never"
         android:scrollbars="none"
@@ -125,17 +130,17 @@
             android:paddingHorizontal="12dp" />
     </HorizontalScrollView>
 
-    <!-- Pull-to-refresh drives BrowsePresenter.refresh() - also the natural retry
-         gesture when a section shows the error placeholder (the error overlay doesn't
-         consume touches, so the pull still reaches this layout). -->
+    <!-- The feed viewport stays behind the chrome while it slides away. RecyclerView keeps
+         top/bottom padding for the visible bars, but clipToPadding=false lets cards fill the
+         exposed area throughout the animation instead of leaving black gaps. -->
     <com.newtube.mobile.ui.common.HapticSwipeRefreshLayout
         android:id="@+id/mobile_content_swipe"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        app:layout_constraintBottom_toTopOf="@id/mobile_bottom_nav"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/mobile_category_scroll">
+        app:layout_constraintTop_toTopOf="parent">
 
         <com.newtube.mobile.ui.browse.FeedRecyclerView
             android:id="@+id/mobile_content_grid"
@@ -402,6 +407,7 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:background="?attr/newtubeColorBackground"
+        android:elevation="4dp"
         app:itemIconSize="24dp"
         app:itemIconTint="@color/mobile_bottom_nav_item"
         app:itemTextAppearanceActive="@style/MobileBottomNavText"

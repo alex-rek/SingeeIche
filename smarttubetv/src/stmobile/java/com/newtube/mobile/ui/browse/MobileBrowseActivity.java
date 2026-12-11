@@ -1,6 +1,7 @@
 package com.newtube.mobile.ui.browse;
 
 import android.Manifest;
+import android.animation.ValueAnimator;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
@@ -75,6 +76,7 @@ import com.newtube.mobile.ui.common.SkeletonReveal;
 import com.newtube.mobile.ui.update.MobileUpdateActivity;
 import com.newtube.mobile.update.AppUpdates;
 import com.newtube.mobile.ui.playback.MiniPlayerBridge;
+import com.newtube.mobile.ui.playback.MiniPlayerListInset;
 import com.newtube.mobile.ui.playback.PlayerGesturePrefs;
 import com.newtube.mobile.ui.playback.SystemPipBridge;
 
@@ -163,6 +165,13 @@ public class MobileBrowseActivity extends MobileActivity
     private View mTopBack;
     private int mNavigationScrollDistance;
     private int mNavigationScrollDirection;
+    private int mFeedGridBaseBottomPadding;
+    private int mFeedGridCurrentBottomPadding;
+    private int mFeedChromeTopInset;
+    private int mFeedChromeBottomInset;
+    private ValueAnimator mFeedInsetsAnimator;
+    @Nullable private MiniPlayerListInset mMiniPlayerListInset;
+    private boolean mMiniPlayerListInsetAttached;
     private boolean mShortsAutoPlayPending;
     // "You" tab panel (account header + grouped section rows + Settings row; replaces the drawer).
     private View mYouPanel;
@@ -333,8 +342,96 @@ public class MobileBrowseActivity extends MobileActivity
         mMiniPlayPause = findViewById(R.id.mobile_mini_play_pause);
         mMiniProgress = findViewById(R.id.mobile_mini_progress);
         setupMiniPlayerBar();
-        // NEWTUBE(mini-inset): the last card can scroll clear of the docked mini-player.
-        com.newtube.mobile.ui.playback.MiniPlayerListInset.attach(mMiniPlayerBar, mContentGrid);
+        setupFeedViewport();
+    }
+
+    /**
+     * Keep the list viewport fixed behind the sliding chrome. Padding reserves the visible
+     * bars at rest; because the grid clips outside its padding, scrolling cards are already
+     * rendered underneath the bars and immediately show through as they move away.
+     */
+    private void setupFeedViewport() {
+        mFeedGridBaseBottomPadding = mContentGrid.getPaddingBottom();
+        int titleHeight = getResources().getDimensionPixelSize(R.dimen.mobile_title_bar_height);
+        ViewGroup.LayoutParams categoryParams = mCategoryScroll.getLayoutParams();
+        int categoryHeight = categoryParams.height > 0 ? categoryParams.height : dp(48);
+        mFeedChromeTopInset = titleHeight + categoryHeight;
+        mFeedGridCurrentBottomPadding = mFeedGridBaseBottomPadding;
+        applyFeedGridPadding(mFeedChromeTopInset, mFeedGridCurrentBottomPadding);
+
+        mBottomNav.addOnLayoutChangeListener((view, left, top, right, bottom,
+                                               oldLeft, oldTop, oldRight, oldBottom) -> {
+            int height = bottom - top;
+            if (height > 0) {
+                updateFeedBottomInset(height);
+            }
+        });
+        mBottomNav.post(() -> {
+            int height = mBottomNav.getHeight();
+            if (height > 0) {
+                updateFeedBottomInset(height);
+            }
+        });
+    }
+
+    private void updateFeedBottomInset(int height) {
+        mFeedChromeBottomInset = height;
+        if (mFeedInsetsAnimator == null && !mBarsHidden) {
+            mFeedGridCurrentBottomPadding = mFeedGridBaseBottomPadding + height;
+            applyFeedGridPadding(mContentGrid.getPaddingTop(), mFeedGridCurrentBottomPadding);
+        }
+        if (!mMiniPlayerListInsetAttached) {
+            // Attach after the bottom-nav inset is measured so the mini-player helper preserves
+            // both that reserved space and its own extra clearance.
+            mMiniPlayerListInset = MiniPlayerListInset.attach(mMiniPlayerBar, mContentGrid);
+            mMiniPlayerListInsetAttached = true;
+        }
+    }
+
+    private void applyFeedGridPadding(int topPadding, int bottomPadding) {
+        if (mMiniPlayerListInset != null) {
+            mContentGrid.setPadding(mContentGrid.getPaddingLeft(), topPadding,
+                    mContentGrid.getPaddingRight(), mContentGrid.getPaddingBottom());
+            mMiniPlayerListInset.setBasePaddingBottom(bottomPadding);
+        } else {
+            mContentGrid.setPadding(mContentGrid.getPaddingLeft(), topPadding,
+                    mContentGrid.getPaddingRight(), bottomPadding);
+        }
+    }
+
+    /** Expand/collapse the scrollable content in sync with the 220 ms panel slide. */
+    private void animateFeedGridInsets(boolean hidden) {
+        if (mFeedInsetsAnimator != null) {
+            mFeedInsetsAnimator.cancel();
+        }
+        int startTop = mContentGrid.getPaddingTop();
+        int startBottom = mFeedGridCurrentBottomPadding;
+        int targetTop = hidden ? 0 : mFeedChromeTopInset;
+        int targetBottom = mFeedGridBaseBottomPadding
+                + (hidden ? 0 : mFeedChromeBottomInset);
+        if (startTop == targetTop && startBottom == targetBottom) {
+            return;
+        }
+
+        ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
+        animator.setDuration(220);
+        animator.addUpdateListener(value -> {
+            float fraction = (float) value.getAnimatedValue();
+            int top = Math.round(startTop + (targetTop - startTop) * fraction);
+            mFeedGridCurrentBottomPadding = Math.round(startBottom
+                    + (targetBottom - startBottom) * fraction);
+            applyFeedGridPadding(top, mFeedGridCurrentBottomPadding);
+        });
+        animator.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(android.animation.Animator animation) {
+                if (mFeedInsetsAnimator == animator) {
+                    mFeedInsetsAnimator = null;
+                }
+            }
+        });
+        mFeedInsetsAnimator = animator;
+        animator.start();
     }
 
     private void setupSwipeRefresh() {
@@ -1720,6 +1817,7 @@ public class MobileBrowseActivity extends MobileActivity
         animateBar(mCastButton, hidden, -titleHeight, true);
         animateBar(mCategoryScroll, hidden, -dp(48), true);
         animateBar(mBottomNav, hidden, mBottomNav.getHeight(), true);
+        animateFeedGridInsets(hidden);
     }
 
     private void animateBar(View view, boolean hidden, float distance, boolean visibleWhenShown) {
@@ -2132,6 +2230,10 @@ public class MobileBrowseActivity extends MobileActivity
     @Override
     protected void onDestroy() {
         unwatchMiniScreenOn(); // the shared player outlives this Activity
+        if (mFeedInsetsAnimator != null) {
+            mFeedInsetsAnimator.cancel();
+            mFeedInsetsAnimator = null;
+        }
         mNavHandler.removeCallbacks(mNavRebuild);
         mNavHandler.removeCallbacks(mRunwayCheck);
         cancelFeedSwap(); // NEWTUBE(feed-swap)
